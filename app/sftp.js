@@ -80,7 +80,7 @@ const createConnection = (type, config, retryCount = 0) => {
       connectionStates.set(newClient,
         {
           ...state,
-          isConnected: true,
+          isConnected: false,
           lastActivity: Date.now()
         })
     }
