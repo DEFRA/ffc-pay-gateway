@@ -4,8 +4,8 @@ const { sftpConfig } = require('./config')
 
 const TIMEOUT = 90000
 const OPERATION_TIMEOUT = 180000
-const keepaliveInterval = 5000
-const keepaliveCountMax = 5
+const keepaliveInterval = 10000
+const keepaliveCountMax = 10
 const MAX_RETRIES = 3
 const RETRY_DELAY = 1000
 
@@ -80,7 +80,7 @@ const createConnection = (type, config, retryCount = 0) => {
       connectionStates.set(newClient,
         {
           ...state,
-          isConnected: false,
+          isConnected: true,
           lastActivity: Date.now()
         })
     }
@@ -253,6 +253,22 @@ const getControlFiles = (transfer) => {
     })
 }
 
+const isConnected = (server) => {
+  const client = server === TRADER ? trader : managedGateway
+  if (!client) {
+    return false
+  }
+  const state = connectionStates.get(client)
+  return !!state?.isConnected && !state.isCleaningUp
+}
+
+const ensureConnected = async (server) => {
+  if (!isConnected(server)) {
+    console.log(`Connection to ${server} lost, reconnecting...`)
+    await connect(server)
+  }
+}
+
 module.exports = {
   connect,
   disconnect,
@@ -260,5 +276,7 @@ module.exports = {
   getFile,
   deleteFile,
   putFile,
-  getClient
+  getClient,
+  isConnected,
+  ensureConnected
 }

@@ -1,6 +1,6 @@
-jest.spyOn(global.console, 'log').mockImplementation(() => {})
-jest.spyOn(global.console, 'error').mockImplementation(() => {})
-jest.spyOn(global.console, 'warn').mockImplementation(() => {})
+jest.spyOn(global.console, 'log').mockImplementation(() => { })
+jest.spyOn(global.console, 'error').mockImplementation(() => { })
+jest.spyOn(global.console, 'warn').mockImplementation(() => { })
 
 const Client = require('ssh2-sftp-client')
 jest.mock('ssh2-sftp-client')
@@ -37,7 +37,7 @@ describe('SFTP', () => {
     console.log = jest.fn()
     console.error = jest.fn()
     console.warn = jest.fn()
-    jest.spyOn(console, 'log').mockImplementation(() => {})
+    jest.spyOn(console, 'log').mockImplementation(() => { })
   })
 
   afterEach(async () => {
@@ -184,11 +184,108 @@ describe('SFTP', () => {
     })
 
     test('throws when managed gateway client is null', async () => {
-      await sftp.disconnect(MANAGED_GATEWAY).catch(() => {})
+      await sftp.disconnect(MANAGED_GATEWAY).catch(() => { })
 
       expect(() => sftp.getClient(MANAGED_GATEWAY)).toThrow(
         'No active Managed Gateway connection'
       )
+    })
+  })
+
+  describe('isConnected / ensureConnected', () => {
+    beforeEach(async () => {
+      await sftp.disconnect(TRADER).catch(() => { })
+      await sftp.disconnect(MANAGED_GATEWAY).catch(() => { })
+      Client.mockClear()
+      mockClient.connect.mockClear()
+    })
+
+    test('isConnected returns false when no Trader client exists', () => {
+      expect(sftp.isConnected(TRADER)).toBe(false)
+    })
+
+    test('isConnected returns false when no Managed Gateway client exists', () => {
+      expect(sftp.isConnected(MANAGED_GATEWAY)).toBe(false)
+    })
+
+    test('isConnected returns true after Trader connect', async () => {
+      await connectServer(TRADER)
+      expect(sftp.isConnected(TRADER)).toBe(true)
+    })
+
+    test('isConnected returns true after Managed Gateway connect', async () => {
+      await connectServer(MANAGED_GATEWAY)
+      expect(sftp.isConnected(MANAGED_GATEWAY)).toBe(true)
+    })
+
+    test('isConnected returns false after disconnect', async () => {
+      await connectServer(TRADER)
+      await sftp.disconnect(TRADER)
+      expect(sftp.isConnected(TRADER)).toBe(false)
+    })
+
+    test('isConnected returns false after server-initiated disconnect', async () => {
+      await connectServer(TRADER)
+      const closeCallback = mockClient.on.mock.calls.find(c => c[0] === 'close')[1]
+      await closeCallback()
+      expect(sftp.isConnected(TRADER)).toBe(false)
+    })
+
+    test('isConnected returns false after connection error', async () => {
+      await connectServer(MANAGED_GATEWAY)
+      const errorCallback = mockClient.on.mock.calls.find(c => c[0] === 'error')[1]
+      await errorCallback(new Error('Keepalive timeout'))
+      expect(sftp.isConnected(MANAGED_GATEWAY)).toBe(false)
+    })
+
+    test('isConnected for one server is unaffected by the other', async () => {
+      await connectServer(TRADER)
+      expect(sftp.isConnected(TRADER)).toBe(true)
+      expect(sftp.isConnected(MANAGED_GATEWAY)).toBe(false)
+    })
+
+    test('ensureConnected connects when not connected', async () => {
+      await sftp.ensureConnected(MANAGED_GATEWAY)
+      expect(Client).toHaveBeenCalledTimes(1)
+      expect(mockClient.connect).toHaveBeenCalledTimes(1)
+      expect(sftp.isConnected(MANAGED_GATEWAY)).toBe(true)
+    })
+
+    test('ensureConnected logs reconnect message when not connected', async () => {
+      await sftp.ensureConnected(MANAGED_GATEWAY)
+      expect(console.log).toHaveBeenCalledWith('Connection to Managed Gateway lost, reconnecting...')
+    })
+
+    test('ensureConnected does not reconnect when already connected', async () => {
+      await connectServer(MANAGED_GATEWAY)
+      Client.mockClear()
+      mockClient.connect.mockClear()
+      await sftp.ensureConnected(MANAGED_GATEWAY)
+      expect(Client).not.toHaveBeenCalled()
+      expect(mockClient.connect).not.toHaveBeenCalled()
+    })
+
+    test('ensureConnected reconnects after disconnect', async () => {
+      await connectServer(MANAGED_GATEWAY)
+      await sftp.disconnect(MANAGED_GATEWAY)
+      await sftp.ensureConnected(MANAGED_GATEWAY)
+      expect(Client).toHaveBeenCalledTimes(2)
+      expect(sftp.isConnected(MANAGED_GATEWAY)).toBe(true)
+    })
+
+    test('ensureConnected reconnects after connection error', async () => {
+      await connectServer(MANAGED_GATEWAY)
+      const errorCallback = mockClient.on.mock.calls.find(c => c[0] === 'error')[1]
+      await errorCallback(new Error('Keepalive timeout'))
+      await sftp.ensureConnected(MANAGED_GATEWAY)
+      expect(Client).toHaveBeenCalledTimes(2)
+      expect(() => sftp.getClient(MANAGED_GATEWAY)).not.toThrow()
+    })
+
+    test('ensureConnected propagates connection errors', async () => {
+      mockClient.connect.mockRejectedValueOnce(new Error('Connection failed'))
+      await expect(sftp.ensureConnected(MANAGED_GATEWAY)).rejects.toThrow('Connection failed')
+      expect(sftp.isConnected(MANAGED_GATEWAY)).toBe(false)
     })
   })
 })
