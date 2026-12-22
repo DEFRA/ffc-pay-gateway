@@ -10,11 +10,9 @@ services:
       - ffc-pay-gateway-sftp
     image: ffc-pay-gateway-development
     container_name: ffc-pay-gateway-development
-    ports:
-      - "9420:9229"
     volumes:
       - ./app:/home/node/app
-      - ./package.json:/home/node/package.json
+      - ./package.json:/home/node/package.json:ro
     environment:
       AZURE_STORAGE_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://ffc-pay-batch-azurite:10000/devstoreaccount1;
 
@@ -22,7 +20,7 @@ services:
     volumes:
       - azurite_data:/data
     ports:
-      - "10040:10000"
+      - "127.0.0.1:10040:10000"
 
   ffc-pay-gateway-sftp:
     volumes:
@@ -32,7 +30,7 @@ services:
         - ./.ssh/ssh_host_rsa_key.pub:/home/ffc/.ssh/keys/ssh_host_rsa_key.pub
 
     ports:
-        - "2222:22"
+        - "127.0.0.1:2222:22"
     command: ffc:password:::local-directory/inbound,local-directory/outbound
 
 volumes:

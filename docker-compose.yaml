@@ -5,6 +5,10 @@ services:
       target: production
     image: ffc-pay-gateway
     container_name: ffc-pay-gateway
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       APPINSIGHTS_CLOUDROLE: ffc-pay-gateway-local
       APPINSIGHTS_CONNECTIONSTRING: ${APPINSIGHTS_CONNECTIONSTRING}
@@ -46,8 +50,12 @@ services:
   ffc-pay-batch-azurite:
     image: mcr.microsoft.com/azure-storage/azurite:3.35.0
     command: "azurite-blob --skipApiVersionCheck --blobHost 0.0.0.0"
+    security_opt:
+      - no-new-privileges:true
     labels:
       com.docker.compose.pay.role: ffc-pay-batch-azurite
 
   ffc-pay-gateway-sftp:
     image: atmoz/sftp
+    security_opt:
+      - no-new-privileges:true
