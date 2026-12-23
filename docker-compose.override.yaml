@@ -10,6 +10,8 @@ services:
       - ffc-pay-gateway-sftp
     image: ffc-pay-gateway-development
     container_name: ffc-pay-gateway-development
+    ports:
+      - "127.0.0.1:3016:3016"
     volumes:
       - ./app:/home/node/app
       - ./package.json:/home/node/package.json:ro

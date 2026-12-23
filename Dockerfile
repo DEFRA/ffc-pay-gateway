@@ -1,4 +1,5 @@
 ARG PARENT_VERSION=3.2.4-node24.22.1
+ARG PORT=3016
 
 # Development
 FROM defradigital/node-development:${PARENT_VERSION} AS development
