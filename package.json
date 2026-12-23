@@ -1,6 +1,6 @@
 {
   "name": "ffc-pay-gateway",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "description": "Managed Gateway integration",
   "homepage": "https://github.com/DEFRA/ffc-pay-gateway",
   "main": "app/index.js",
@@ -10,10 +10,9 @@
     "test:watch": "jest --coverage=false --onlyChanged --watch --runInBand",
     "test:lint": "eslint",
     "test:lint:fix": "eslint --fix",
-    "test:debug": "node --inspect-brk=0.0.0.0 ./node_modules/jest/bin/jest.js --coverage=false --onlyChanged --watch --runInBand --no-cache",
     "test:sonar": "./scripts/sonar",
-    "start:watch": "nodemon --inspect=0.0.0.0 --ext js --legacy-watch app/index.js",
-    "start:debug": "nodemon --inspect-brk=0.0.0.0 --ext js --legacy-watch app/index.js",
+    "start:watch": "npm-run-all --parallel start:server:watch",
+    "start:server:watch": "node --watch-path=app --watch-path=package.json --watch-preserve-output app/index.js",
     "prepare": "node --eval \"const fs=require('fs'),cp=require('child_process');if(fs.existsSync('.git')&&!process.env.CI&&!process.env.TF_BUILD)cp.execSync('husky',{stdio:'inherit'})\""
   },
   "author": "Defra",
@@ -26,30 +25,26 @@
   ],
   "license": "OGL-UK-3.0",
   "dependencies": {
-    "@azure/identity": "4.4.1",
+    "@azure/identity": "4.14.1",
     "@azure/monitor-opentelemetry": "1.20.1",
     "@azure/storage-blob": "12.31.0",
-    "ffc-pay-schemes": "1.1.5",
+    "ffc-pay-schemes": "1.4.2",
     "joi": "18.3.2",
     "log-timestamp": "0.3.0",
     "ssh2-sftp-client": "11.0.0"
   },
   "devDependencies": {
-    "eslint": "9.39.1",
+    "eslint": "10.16.0",
     "husky": "9.1.7",
     "jest": "30.5.2",
-    "jest-junit": "13.0.0",
+    "jest-junit": "17.0.0",
     "mockdate": "3.0.5",
-    "neostandard": "0.12.2",
-    "nodemon": "3.1.14"
+    "neostandard": "0.14.1",
+    "npm-run-all": "4.1.5"
   },
   "overrides": {
-    "@opentelemetry/instrumentation-http": "0.222.0",
-    "uuid": "11.1.1"
-  },
-  "nodemonConfig": {
-    "ignore": [
-      "**/test-output/**"
-    ]
+    "@azure/monitor-opentelemetry": {
+      "@opentelemetry/instrumentation-http": "0.222.0"
+    }
   }
 }
